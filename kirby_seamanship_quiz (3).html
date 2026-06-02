@@ -1,0 +1,167 @@
+
+<style>
+  .quiz-wrap { padding: 1rem 0; font-family: var(--font-sans); }
+  .progress-bar-bg { background: var(--color-background-secondary); border-radius: 99px; height: 8px; margin-bottom: 1.5rem; }
+  .progress-bar-fill { background: #1D9E75; height: 8px; border-radius: 99px; transition: width 0.4s; }
+  .q-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .q-number { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 0.5rem; }
+  .q-text { font-size: 15px; color: var(--color-text-primary); font-weight: 500; margin-bottom: 1rem; line-height: 1.5; }
+  .option-btn { display: block; width: 100%; text-align: left; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 14px; margin-bottom: 8px; font-size: 14px; color: var(--color-text-primary); cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+  .option-btn:hover:not(:disabled) { background: var(--color-background-tertiary); border-color: var(--color-border-secondary); }
+  .option-btn.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+  .option-btn.wrong { background: #FCEBEB; border-color: #A32D2D; color: #501313; }
+  .hint-btn { background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 6px 12px; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; margin-top: 4px; }
+  .hint-box { background: #FAEEDA; border: 0.5px solid #BA7517; border-radius: var(--border-radius-md); padding: 10px 14px; font-size: 13px; color: #633806; margin-top: 10px; display: none; }
+  .feedback { font-size: 13px; margin-top: 10px; padding: 8px 12px; border-radius: var(--border-radius-md); }
+  .feedback.correct { background: #EAF3DE; color: #27500A; }
+  .feedback.wrong { background: #FCEBEB; color: #501313; }
+  .nav-row { display: flex; gap: 10px; align-items: center; margin-top: 1rem; }
+  .nav-btn { background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 18px; font-size: 14px; color: var(--color-text-primary); cursor: pointer; }
+  .nav-btn.primary { background: #1D9E75; border-color: #1D9E75; color: #fff; font-weight: 500; }
+  .nav-btn:disabled { opacity: 0.4; cursor: default; }
+  .score-card { text-align: center; padding: 2rem 1rem; }
+  .score-big { font-size: 48px; font-weight: 500; color: #1D9E75; }
+  .score-sub { font-size: 16px; color: var(--color-text-secondary); margin-top: 0.5rem; }
+  .meta-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; font-size: 13px; color: var(--color-text-secondary); }
+</style>
+<div class="quiz-wrap">
+  <h2 class="sr-only">Kirby Seamanship 101 Quiz — 50 questions covering HAZWOPER and Skiff Operations</h2>
+  <div id="quiz-root"></div>
+</div>
+<script>
+const questions = [
+  { q: "What does HAZWOPER stand for?", options: ["Hazardous Waste Operations and Emergency Response","Hazardous Water Operations and Equipment Regulations","Hazmat Work Operations and Emergency Readiness","Hazardous Waste Oversight and Environmental Reporting"], answer: 0, hint: "Think about the two main categories it regulates: waste operations and emergency situations." },
+  { q: "Which federal agency produces and maintains HAZWOPER guidelines?", options: ["EPA","USCG","OSHA","DOT"], answer: 2, hint: "It's the agency responsible for worker safety standards in the United States." },
+  { q: "Who can be held liable for a pollution incident?", options: ["Only the captain","Only the company","The tankerman only","Captain, crew, and company"], answer: 3, hint: "Liability is broad — it extends to everyone involved, not just one person." },
+  { q: "How far from the coast is it unlawful to dump anything?", options: ["3 miles","6 miles","12 miles","25 miles"], answer: 2, hint: "Think of the number associated with U.S. territorial waters." },
+  { q: "What is 'weathering' in the context of an oil spill?", options: ["Rain washing away oil","How oil chemically or physically changes when exposed to elements","Wind direction affecting spill response","Temperature changes in cargo tanks"], answer: 1, hint: "Weathering is about what happens to oil after it's released into the environment." },
+  { q: "Which of these is a method to CONTAIN an oil spill?", options: ["Skimming","Sorbants","Booms","Burning"], answer: 2, hint: "Containment means keeping the spill from spreading — think physical barriers." },
+  { q: "Which of these is a method to CLEAN an oil spill?", options: ["Booms","Herding","Skimming","Evacuation"], answer: 2, hint: "Cleaning means removing the oil — this method uses a machine to skim the surface." },
+  { q: "What are drip pans and spill rails considered in spill prevention?", options: ["Last resort containment","Secondary containment only","The first lines of defense","Optional equipment"], answer: 2, hint: "They're the primary barrier between small cargo releases and the water." },
+  { q: "How tight must scupper plugs be?", options: ["Hand tight","Finger tight","Tool tight","Torque-wrench tight"], answer: 2, hint: "Hand tight isn't enough — you need a tool to get a proper leak-free seal." },
+  { q: "What is the first step if you have a spill during a cargo transfer?", options: ["Notify USCG","Begin cleanup","Shut down the transfer","Contain with a boom"], answer: 2, hint: "Before doing anything else, you need to stop the source of the spill." },
+  { q: "All spills to the water must be reported to which agency?", options: ["EPA","OSHA","DOT","USCG"], answer: 3, hint: "Think about which federal agency patrols U.S. waterways." },
+  { q: "According to Kirby's own study, what percentage of minor spills are caused by tankerman error?", options: ["80%","4%","96%","20%"], answer: 2, hint: "Kirby's number was even higher than the industry average of 80%." },
+  { q: "What is the civil penalty range for an oil spill?", options: ["$500–$5,000","$1,000–$25,000","$10,000–$100,000","$25,000–$250,000"], answer: 1, hint: "Civil penalties are lower than criminal ones — think thousands, not hundreds of thousands." },
+  { q: "What is the criminal penalty range (fine) for an oil spill?", options: ["$1,000–$25,000","$5,000–$50,000","$10,000–$250,000","$50,000–$500,000"], answer: 2, hint: "Criminal penalties are ten times higher than civil ones on both ends of the range." },
+  { q: "What determines whether a penalty is civil or criminal?", options: ["The size of the spill","How you respond","Whether a tankerman was involved","The type of cargo"], answer: 1, hint: "Notifying the proper authorities can make the difference between civil and criminal consequences." },
+  { q: "When must cargo transfers be shut down? (Select the scenario that requires ESD)", options: ["Light rain on deck","Scheduled maintenance","Electrical storm","Slow transfer rate"], answer: 2, hint: "Any condition that creates an ignition hazard triggers an emergency shutdown." },
+  { q: "In case of a vapor release, where should you position yourself?", options: ["Downwind","Upwind","Beside the release point","Behind a bulkhead"], answer: 1, hint: "Go the opposite direction that the vapors are traveling." },
+  { q: "A Level I HAZWOPER responder is responsible for:", options: ["Performing cleanup operations","Making temporary repairs","Identifying an event, isolating the scene, making notifications","Providing information and support"], answer: 2, hint: "Level I is the most basic — they're the first to spot something and call it in." },
+  { q: "Which responder level takes 'defensive measures' and is first on scene?", options: ["Level I","Level II","Level III","Level IV"], answer: 1, hint: "Defensive means they don't enter the hot zone — they identify and protect." },
+  { q: "Who performs offensive cleanup operations and secures the spill source?", options: ["Level I – First Responder Awareness","Level II – First Responder Operation","Level III – HAZMAT Technicians","Level V – On-Scene Commander"], answer: 2, hint: "Technicians have the training and PPE to go in and actually fix the problem." },
+  { q: "What is the first consideration in any Haz-Mat incident?", options: ["Containing the spill","Notifying USCG","Your safety","Identifying the chemical"], answer: 2, hint: "Nothing else matters if you're incapacitated — safety first, always." },
+  { q: "A Level A chemical protective suit provides protection from:", options: ["Fire only","Biological hazards only","All expected chemical hazards","Splash protection only"], answer: 2, hint: "Level A is the highest protection — it's fully encapsulated for a reason." },
+  { q: "Wet decontamination methods include:", options: ["Brushing and vacuuming","Soap and water, dilution, and solvents","Adhesion and dry chemicals","Burning and skimming"], answer: 1, hint: "'Wet' decon uses liquids — think washing, rinsing, and dissolving." },
+  { q: "The NFPA 704 diamond color on the LEFT side represents:", options: ["Flammability","Reactivity","Health","Special hazards"], answer: 2, hint: "Blue is on the left — blue often relates to health in safety signage." },
+  { q: "The NFPA 704 diamond color on the TOP represents:", options: ["Health","Reactivity","Special hazards","Flammability"], answer: 3, hint: "Red is on top — think of flames rising upward." },
+  { q: "A hazard rating of '4' on the NFPA diamond means:", options: ["Minimal hazard","Slight hazard","Serious hazard","Extreme hazard"], answer: 3, hint: "4 is the highest number on the scale — it's as dangerous as it gets." },
+  { q: "What does SDS stand for?", options: ["Spill Data Summary","Safety Data Sheet","Standard Disposal System","Site Description Sheet"], answer: 1, hint: "It's the document that travels with a worker who was exposed to a hazardous substance." },
+  { q: "How many sections does a Safety Data Sheet have?", options: ["8","12","16","20"], answer: 2, hint: "Count from Identification all the way to Other Relevant Information." },
+  { q: "How long must a company maintain medical monitoring records?", options: ["5 years","10 years","20 years","Up to 30 years"], answer: 3, hint: "It's a very long time — long-term health effects can take decades to appear." },
+  { q: "In the 'Rule of Thumb' technique, you walk away from a spill in which direction?", options: ["Downwind","Crosswind","Upwind","Any direction"], answer: 2, hint: "You want vapors blowing away from you, not toward you." },
+  { q: "When using the Rule of Thumb, you stop walking when:", options: ["You can no longer smell the chemical","The entire spill is covered by your extended thumb","You reach 100 feet","A supervisor tells you to stop"], answer: 1, hint: "Your thumb at arm's length is a rough gauge of safe distance." },
+  { q: "The 'Hot Zone' on a Hazmat scene corresponds to:", options: ["The cold zone","The decontamination area","The area immediately surrounding the spill","The command post"], answer: 2, hint: "Hot = highest danger — it's the innermost circle on the zone diagram." },
+  { q: "The 'Cold Zone' is used for:", options: ["The spill itself","Decontamination","Command and support operations","HAZMAT technician staging"], answer: 2, hint: "Cold = lowest risk — it's the outermost ring where support happens." },
+  { q: "What international treaty prohibits dumping plastic trash anywhere in U.S. navigable waters?", options: ["CERCLA","MARPOL Treaty Annex V","Clean Water Act","HAZWOPER 29 CFR"], answer: 1, hint: "It's an international maritime environmental agreement — think 'marine pollution'." },
+  { q: "Which of these cargo transfer situations requires an emergency shutdown?", options: ["A slight pressure increase in tank","SWR (Sudden Water Rise)","Normal flow rate adjustment","Start of a new cargo batch"], answer: 1, hint: "SWR is listed explicitly in the HAZWOPER slides as an ESD trigger." },
+  { q: "Skiff use should be limited to times when:", options: ["The captain approves","Weather is calm","Other means of transportation are not practical","There are at least 3 crew on deck"], answer: 2, hint: "The skiff is a last resort, not the first option for moving between vessels." },
+  { q: "What must be conducted before operating a skiff?", options: ["A radio check","A Pre-Critical Task Conference (PCTC)","A fuel gauge check only","A Coast Guard notification"], answer: 1, hint: "PCTC is a safety briefing — its purpose is to outline expectations and roles before departure." },
+  { q: "Which of these is included in a Pre-Launch PCTC?", options: ["Cargo manifest review","PPE requirements","Engine maintenance log","Barge lashing check"], answer: 1, hint: "Every person on the skiff needs to know what protective equipment is required." },
+  { q: "What must be checked before untying the skiff from the boat rack?", options: ["Engine oil level","Drain plug is inserted","Radio battery","Flare kit expiration"], answer: 1, hint: "A missing drain plug means the skiff fills with water the moment it's in the river." },
+  { q: "How many crew members are required for skiff launching operations?", options: ["1","2 or more","3 minimum","4 minimum"], answer: 1, hint: "You need someone on the crane and someone handling tag lines — one person can't do both safely." },
+  { q: "During skiff launch, the bow should be oriented in which direction?", options: ["Away from the current","Perpendicular to the towboat","In the direction of the current","Toward the nearest shore"], answer: 2, hint: "Bow into the current gives the operator control — same direction as the towboat." },
+  { q: "Tag lines are used during skiff launch to:", options: ["Secure the crane hook","Guide the skiff off the rack and into the water","Tie off to the barge","Test engine steering"], answer: 1, hint: "Tag lines let crew members on deck guide and control the skiff's movement during crane operations." },
+  { q: "After the skiff is in the water, how is it secured before boarding?", options: ["Dropped anchor","Crane hook left attached","Tag lines secured to the towboat side","Crew member holds the bow"], answer: 2, hint: "You use the same lines that guided it in to keep it stable alongside the vessel." },
+  { q: "Before starting the skiff motor, what must be attached to your work vest?", options: ["Radio","Mooring line","Emergency shut-off mechanism","Flare gun"], answer: 2, hint: "If you fall overboard, this device automatically kills the engine so the skiff doesn't keep going." },
+  { q: "How do you increase speed on the skiff's outboard motor?", options: ["Push the handle forward","Pull a throttle lever","Twist the handle","Press a foot pedal"], answer: 2, hint: "It's an outboard tiller setup — think of a motorcycle throttle." },
+  { q: "The skiff turns AWAY from the direction the handle is pointing — what does this mean in practice?", options: ["Push handle left to go left","Push handle right to go right","Push handle left to go right","The handle has no effect on direction"], answer: 2, hint: "Outboard tillers are counterintuitive — the motor steers opposite to the handle direction." },
+  { q: "What should you NEVER do while operating a moving skiff?", options: ["Use a radio","Check cargo paperwork","Stand up","Wear a life vest"], answer: 2, hint: "Standing in a moving small boat is a major fall-overboard risk." },
+  { q: "After skiff retrieval, the drain plug should be:", options: ["Inserted tightly","Left unplugged to allow rainwater to drain","Checked for cracks","Removed and stored below deck"], answer: 1, hint: "When stored on the rack, you want rain to drain out freely — not pool inside the hull." },
+  { q: "During retrieval, the crane operator should lift the skiff:", options: ["Quickly to clear the water","Slowly, using tag lines to guide it","At full speed to avoid current","Only after all crew have exited the water"], answer: 1, hint: "Slow and controlled prevents the skiff from swinging into obstructions." },
+  { q: "A skiff inspection should verify there is sufficient fuel for:", options: ["One way trip","The round trip","30 minutes of operation","Whatever the captain decides"], answer: 1, hint: "You need enough to get there AND get back — always plan the return trip." },
+  { q: "Which item is part of the skiff inspection checklist?", options: ["Checking barge tank levels","Verifying cargo transfer logs","Confirming functioning lights for dark operations","Testing cargo hose connections"], answer: 2, hint: "If you're running the skiff at night, lights aren't optional — they're safety critical." }
+];
+
+let current = 0;
+let score = 0;
+let answered = new Array(questions.length).fill(null);
+
+function render() {
+  const root = document.getElementById('quiz-root');
+  if (current >= questions.length) {
+    const pct = Math.round((score / questions.length) * 100);
+    let msg = pct >= 90 ? "Outstanding! You're ready for the river." : pct >= 75 ? "Good work! Review the missed questions before your hitch." : "Keep studying — you'll get there!";
+    root.innerHTML = `<div class="score-card">
+      <div class="score-big">${score}/${questions.length}</div>
+      <div class="score-sub">${pct}% — ${msg}</div>
+      <div style="margin-top:1.5rem;"><button class="nav-btn primary" onclick="restart()">Retake quiz</button></div>
+    </div>`;
+    return;
+  }
+  const q = questions[current];
+  const isAnswered = answered[current] !== null;
+  const pct = Math.round((current / questions.length) * 100);
+  let optionsHtml = q.options.map((opt, i) => {
+    let cls = 'option-btn';
+    if (isAnswered) {
+      if (i === q.answer) cls += ' correct';
+      else if (i === answered[current]) cls += ' wrong';
+    }
+    return `<button class="${cls}" onclick="selectAnswer(${i})" ${isAnswered ? 'disabled' : ''}>${opt}</button>`;
+  }).join('');
+  let feedbackHtml = '';
+  if (isAnswered) {
+    if (answered[current] === q.answer) {
+      feedbackHtml = `<div class="feedback correct"><strong>Correct!</strong></div>`;
+    } else {
+      feedbackHtml = `<div class="feedback wrong"><strong>Incorrect.</strong> The correct answer is: ${q.options[q.answer]}</div>`;
+    }
+  }
+  root.innerHTML = `
+    <div class="meta-row">
+      <span>Question ${current + 1} of ${questions.length}</span>
+      <span>Score: ${score}</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+    <div class="q-card">
+      <div class="q-number">Question ${current + 1}</div>
+      <div class="q-text">${q.q}</div>
+      ${optionsHtml}
+      ${feedbackHtml}
+      <div style="margin-top:10px;">
+        <button class="hint-btn" onclick="toggleHint()">Show hint</button>
+        <div class="hint-box" id="hint-box">${q.hint}</div>
+      </div>
+    </div>
+    <div class="nav-row">
+      <button class="nav-btn" onclick="go(-1)" ${current === 0 ? 'disabled' : ''}>← Previous</button>
+      <button class="nav-btn primary" onclick="go(1)" ${!isAnswered ? 'disabled' : ''}>${current === questions.length - 1 ? 'See results' : 'Next →'}</button>
+    </div>`;
+}
+
+function selectAnswer(idx) {
+  if (answered[current] !== null) return;
+  answered[current] = idx;
+  if (idx === questions[current].answer) score++;
+  render();
+}
+
+function toggleHint() {
+  const box = document.getElementById('hint-box');
+  if (box) box.style.display = box.style.display === 'block' ? 'none' : 'block';
+}
+
+function go(dir) {
+  current = Math.min(questions.length, Math.max(0, current + dir));
+  render();
+}
+
+function restart() {
+  current = 0; score = 0;
+  answered = new Array(questions.length).fill(null);
+  render();
+}
+
+render();
+</script>

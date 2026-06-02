@@ -1,0 +1,153 @@
+
+<style>
+  .quiz-wrap { padding: 1rem 0; font-family: var(--font-sans); }
+  .progress-bar-bg { height: 6px; background: var(--color-background-secondary); border-radius: 3px; margin-bottom: 1.5rem; }
+  .progress-bar-fill { height: 6px; background: #1D9E75; border-radius: 3px; transition: width 0.3s; }
+  .q-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .q-meta { font-size: 12px; color: var(--color-text-tertiary); margin-bottom: 0.5rem; }
+  .q-text { font-size: 15px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; line-height: 1.5; }
+  .opt-btn { display: block; width: 100%; text-align: left; background: var(--color-background-secondary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-md); padding: 10px 14px; margin-bottom: 8px; font-size: 14px; color: var(--color-text-primary); cursor: pointer; transition: background 0.15s; }
+  .opt-btn:hover:not(:disabled) { background: var(--color-background-tertiary); }
+  .opt-btn.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+  .opt-btn.wrong { background: #FCEBEB; border-color: #A32D2D; color: #501313; }
+  .opt-btn:disabled { cursor: default; }
+  .hint-box { background: #FAEEDA; border: 0.5px solid #BA7517; border-radius: var(--border-radius-md); padding: 10px 14px; font-size: 13px; color: #633806; margin-top: 8px; display: none; }
+  .hint-box.show { display: block; }
+  .hint-toggle { font-size: 12px; color: var(--color-text-secondary); background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 4px 10px; cursor: pointer; margin-top: 4px; }
+  .next-btn { margin-top: 12px; background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 18px; font-size: 14px; cursor: pointer; color: var(--color-text-primary); display: none; }
+  .next-btn.show { display: inline-block; }
+  .score-card { text-align: center; padding: 2rem; background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); }
+  .score-big { font-size: 48px; font-weight: 500; color: #1D9E75; }
+  .score-label { font-size: 16px; color: var(--color-text-secondary); margin-bottom: 1.5rem; }
+  .restart-btn { background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 10px 24px; font-size: 14px; cursor: pointer; color: var(--color-text-primary); }
+  .stats-row { display: flex; gap: 12px; justify-content: center; margin-bottom: 1.5rem; }
+  .stat-box { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1.25rem; text-align: center; }
+  .stat-n { font-size: 22px; font-weight: 500; }
+  .stat-l { font-size: 12px; color: var(--color-text-secondary); }
+</style>
+<div class="quiz-wrap">
+  <h2 class="sr-only">Hazard Communications & Chemical Safety Quiz — 50 questions</h2>
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;">
+    <span style="font-size:18px;font-weight:500;color:var(--color-text-primary)">HAZCOM Quiz</span>
+    <span id="counter" style="font-size:13px;color:var(--color-text-secondary)">1 / 50</span>
+  </div>
+  <div class="progress-bar-bg"><div class="progress-bar-fill" id="prog" style="width:2%"></div></div>
+  <div id="quiz-area"></div>
+</div>
+<script>
+const qs = [
+  {q:"Hazard Communication is also known as:", opts:["Right To Know","Chemical Safety Act","OSHA Standard 29","Hazmat Protocol"], a:0, hint:"Think about the worker's right regarding chemical info — implemented in 1986."},
+  {q:"What year was the Hazard Communication standard implemented?", opts:["1980","1986","1992","1978"], a:1, hint:"It was in the mid-1980s."},
+  {q:"Which of these is a type of chemical hazard covered by HAZCOM?", opts:["Physical hazard","Ergonomic hazard","Noise hazard","Radiation hazard"], a:0, hint:"Two main types are physical and health. Physical includes burning, explosive, reactive properties."},
+  {q:"What does SDS stand for?", opts:["Safety Data Sheet","Standard Drug Schedule","Spill Detection System","Substance Description Sheet"], a:0, hint:"It replaced the old MSDS (Material Safety Data Sheet)."},
+  {q:"Who provides the Safety Data Sheet?", opts:["OSHA","The vessel captain","Manufacturer or importer","The U.S. Coast Guard"], a:2, hint:"The entity that makes or brings the chemical into the country provides this document."},
+  {q:"How many sections does a standard Safety Data Sheet have?", opts:["10","12","16","20"], a:2, hint:"It's a federal standard — count them: Identification through Other Information."},
+  {q:"What is the 'Action Level' for benzene?", opts:["0.1%","0.5%","1.0%","5.0%"], a:1, hint:"Products at or above this percentage require the same protection as 100% benzene cargo."},
+  {q:"What organization oversees the SDS standards?", opts:["OSHA","ACGIH","EPA","USCG"], a:1, hint:"American Conference of Governmental Industrial Hygienists."},
+  {q:"What does IDLH stand for?", opts:["Immediately Dangerous to Life and Health","Internal Detection Level Hazard","Industrial Dose Limit for Hazardous","Ignition Distance for Liquid Hydrocarbons"], a:0, hint:"It's the concentration level where adverse reactions occur without proper protection."},
+  {q:"What is benzene's IDLH value?", opts:["100 ppm","200 ppm","500 ppm","1000 ppm"], a:2, hint:"Five hundred parts per million — quite high, but still dangerous."},
+  {q:"What is the TLV/PEL for benzene exposure in the US?", opts:["0.5 ppm","1 ppm","5 ppm","10 ppm"], a:1, hint:"One part per million for an 8-hour day, 40-hour week."},
+  {q:"What is the STEL for benzene?", opts:["1 ppm","2.5 ppm","5 ppm","10 ppm"], a:2, hint:"Short Term Exposure Limit — safe for 15 minutes with at least 1 hour between exposures."},
+  {q:"What is the Odor Threshold for benzene?", opts:["0.13 ppm","1.0 ppm","4.7 ppm","10 ppm"], a:2, hint:"This is the ppm level where most people can first smell benzene — often described as like wilting roses."},
+  {q:"What color is benzene?", opts:["Yellow","Blue tint","Clear/colorless","White"], a:2, hint:"It looks like water."},
+  {q:"How is benzene commonly described as smelling?", opts:["Like ammonia","Like rotten eggs","Sweet, like wilting roses","Like gasoline"], a:2, hint:"It's described as aromatic or sweet — pleasant but dangerous."},
+  {q:"What is benzene's specific gravity?", opts:["0.55","0.88","1.00","1.19"], a:1, hint:"Less than 1 means it floats on water."},
+  {q:"If a liquid's specific gravity is less than 1, what happens if spilled in water?", opts:["It sinks","It floats","It dissolves immediately","It explodes"], a:1, hint:"Water is the reference point at 1.0."},
+  {q:"What is benzene's vapor density?", opts:["0.77","1.00","1.19","2.77"], a:3, hint:"Much heavier than air (which = 1.0), so vapors stay low."},
+  {q:"What is benzene's flash point?", opts:["-11°C (12°F)","20°C (68°F)","42°C (107°F)","80°C (176°F)"], a:0, hint:"Very low — benzene gives off ignitable vapors even at cold temperatures below freezing."},
+  {q:"What is benzene's autoignition temperature?", opts:["100°C (212°F)","200°C (392°F)","498°C (928°F)","600°C (1112°F)"], a:2, hint:"Nearly five hundred degrees Celsius is needed to sustain combustion without a spark."},
+  {q:"Which extinguishing media is listed as unsuitable for benzene fires?", opts:["CO2","Dry chemical","Alcohol-resistant foam","High volume water jet"], a:3, hint:"A high-pressure stream of this would spread the burning liquid."},
+  {q:"Benzene is incompatible with which of the following?", opts:["Salt water","Strong oxidizing materials like chlorine bleach","Fresh water","Nitrogen gas"], a:1, hint:"Think chlorine bleach and calcium hypochlorite — the tablets in MSD units."},
+  {q:"Through which routes can benzene enter the body?", opts:["Inhalation only","Ingestion only","Inhalation, ingestion, and skin absorption","Skin absorption only"], a:2, hint:"All three routes are possible — so you must protect all three."},
+  {q:"What are the two main toxic effects of benzene on humans?", opts:["Corrosion and explosion","Carcinogen and irritant","Mutagen and oxidizer","Flammable and reactive"], a:1, hint:"Check Section 12 — one causes cancer, the other causes skin/eye irritation."},
+  {q:"Is benzene a sensitizer?", opts:["Yes, like poison ivy","No, it is not a sensitizer","Only after repeated exposure","Only via inhalation"], a:1, hint:"Unlike poison ivy, one exposure doesn't make you more sensitive to future exposures."},
+  {q:"What should you never do unless directed by a physician for a benzene ingestion?", opts:["Rinse with water","Remove contaminated clothing","Induce vomiting","Apply ice"], a:2, hint:"This is a key first-aid rule — it can cause aspiration pneumonia."},
+  {q:"What is TWA?", opts:["Total Work Allowance","Time Weighted Average","Toxic Warning Alert","Thermal Work Adjustment"], a:1, hint:"It's a calculated safe exposure rate in ppm for any given time period."},
+  {q:"What does SDS Section 2 cover?", opts:["Disposal considerations","Hazards identification","First aid measures","Physical properties"], a:1, hint:"It's the overview of all hazards — includes emergency overview, signal word, and hazard statements."},
+  {q:"What does SDS Section 8 cover?", opts:["Stability and reactivity","Firefighting measures","Exposure controls and personal protection","Transportation information"], a:2, hint:"This is where you find TLV, STEL, IDLH, and PPE requirements."},
+  {q:"What does SDS Section 9 cover?", opts:["Toxicological information","Physical and chemical properties","Accidental release measures","Ecological information"], a:1, hint:"Flash point, vapor density, specific gravity, boiling point — all here."},
+  {q:"What is polymerization?", opts:["A process that creates vapors","When a chemical hardens","When a chemical becomes more flammable","A type of corrosion"], a:1, hint:"Fiberglass resin is a good example — it generates heat as it hardens."},
+  {q:"Does benzene polymerize?", opts:["Yes, violently","Yes, slowly","No, it does not polymerize","Only above 100°C"], a:2, hint:"Unlike acrylonitrile (which requires nitrogen blanketing), benzene does not harden."},
+  {q:"Where can crew find SDS documents on a Kirby vessel?", opts:["Only from dispatch","Only from the manufacturer","HELM system and vessel computer","Posted in the galley"], a:2, hint:"Kirby's internal operating system stores all company SDS documents digitally."},
+  {q:"Why are chemical synonyms important on an SDS?", opts:["They help with cargo pricing","Different companies may use different names for the same chemical","They determine shipping routes","They indicate cargo weight"], a:1, hint:"Like Advil vs. Ibuprofen — check your barge load orders!"},
+  {q:"What is H2S also known as?", opts:["Hydrogen chloride","Hydrogen sulfide","Hydrochloric acid","Hydrosulfuric acid"], a:1, hint:"The 'S' stands for sulfur — its chemical formula is H₂S."},
+  {q:"What does H2S smell like at low concentrations?", opts:["Sweet roses","Ammonia","Rotten eggs","Nothing — it is odorless"], a:2, hint:"That distinctive smell is the low-concentration warning — the odor threshold is 0.13 ppm."},
+  {q:"What is the IDLH for H2S?", opts:["10 ppm","50 ppm","100 ppm","500 ppm"], a:2, hint:"One hundred ppm — much lower than benzene's IDLH."},
+  {q:"What is the TLV for H2S?", opts:["1 ppm","5 ppm","10 ppm","15 ppm"], a:2, hint:"Ten ppm for an 8-hour day — well below its IDLH."},
+  {q:"At around 100 ppm of H2S, what happens to workers?", opts:["Skin turns yellow","They rapidly lose their sense of smell","They immediately lose consciousness","They experience no symptoms"], a:1, hint:"This is called olfactory fatigue — dangerous because you can no longer detect the hazard by smell."},
+  {q:"Is H2S a cumulative poison?", opts:["Yes, it builds up in the body","No, it leaves through respiration after exposure ends","Yes, it damages the liver permanently","Only after 10 exposures"], a:1, hint:"H2S has only acute (short-term) effects — no chronic long-term effects."},
+  {q:"What is H2S's vapor density?", opts:["0.88","1.00","1.19","2.77"], a:2, hint:"Heavier than air, so it settles in low areas on vessels — bilges, pump rooms."},
+  {q:"Where should an H2S portable monitor be worn?", opts:["On your belt","In your pocket","On the outermost layer, in the breathing zone","Attached to the barge railing"], a:2, hint:"It must sample the air where you actually breathe."},
+  {q:"What does SCBA stand for?", opts:["Self-Contained Breathing Apparatus","Standard Chemical Breathing Aid","Supplied Cascade Breathing Assembly","Safety Control Breathing Air"], a:0, hint:"Think of firefighters — they carry their own air supply."},
+  {q:"What federal resource is required on any vessel transporting hazardous liquid cargos?", opts:["EPA Hazmat Manual","USCG Chemical Data Guide","OSHA Field Guide","DEA Chemical Registry"], a:1, hint:"Federal law mandates this manual be aboard — it also has a synonym index."},
+  {q:"What does the Compatibility Chart in the Chemical Data Guide show?", opts:["Which chemicals can be mixed","Which cargo groups are incompatible with each other (marked X)","Flash points of all chemicals","UN ID numbers"], a:1, hint:"An 'X' on the chart means those two cargo groups should not be stored or transported together."},
+  {q:"In the Emergency Response Guidebook, what color pages list chemicals alphabetically?", opts:["Yellow","Blue","Orange","Green"], a:1, hint:"Blue = alphabetical. Yellow = by UN ID number."},
+  {q:"In the ERG, what do the green pages contain?", opts:["Chemical synonyms","Guide numbers","Table of initial isolation and protective action distances","Fire suppression instructions"], a:2, hint:"Used when a substance highlighted in green on blue/yellow pages is toxic by inhalation."},
+  {q:"What is a 'large spill' defined as in the ERG?", opts:["More than 5 gallons","More than 1 barrel","1 drum or more","Any spill reaching water"], a:2, hint:"Small = less than 1 drum. Large = 1 drum or more."},
+  {q:"What does a 'P' suffix on an ERG guide number (e.g., 153P) indicate?", opts:["The cargo is a poison","The cargo may polymerize violently under high heat or contamination","The cargo requires police escort","The cargo is pressurized"], a:1, hint:"Materials that can violently harden or react when exposed to heat or other products get this flag."},
+  {q:"What are the first three actions when responding to a chemical spill according to the ERG?", opts:["Call 911, evacuate, wait","Isolate in all directions, protect downwind, go to the guide page","Put on SCBA, call dispatch, contain spill","Identify the chemical, notify USCG, foam the area"], a:1, hint:"These three steps are in order — isolate, protect, then follow the guide."},
+];
+
+let current = 0, score = 0, answered = [];
+
+function render() {
+  const area = document.getElementById('quiz-area');
+  if (current >= qs.length) {
+    showScore(area); return;
+  }
+  const q = qs[current];
+  document.getElementById('counter').textContent = (current+1) + ' / ' + qs.length;
+  document.getElementById('prog').style.width = ((current+1)/qs.length*100) + '%';
+  let optsHtml = q.opts.map((o,i) => `<button class="opt-btn" id="opt${i}" onclick="choose(${i})">${String.fromCharCode(65+i)}. ${o}</button>`).join('');
+  area.innerHTML = `<div class="q-card">
+    <div class="q-meta">Question ${current+1} of ${qs.length}</div>
+    <div class="q-text">${q.q}</div>
+    ${optsHtml}
+    <button class="hint-toggle" onclick="toggleHint()"><i class="ti ti-bulb" aria-hidden="true"></i> Show hint</button>
+    <div class="hint-box" id="hint-box">${q.hint}</div>
+    <button class="next-btn" id="next-btn" onclick="next()">${current < qs.length-1 ? 'Next question →' : 'See results →'}</button>
+  </div>`;
+}
+
+function choose(i) {
+  const q = qs[current];
+  const btns = document.querySelectorAll('.opt-btn');
+  btns.forEach(b => b.disabled = true);
+  btns[q.a].classList.add('correct');
+  if (i !== q.a) { btns[i].classList.add('wrong'); }
+  else { score++; }
+  document.getElementById('hint-box').classList.add('show');
+  document.getElementById('next-btn').classList.add('show');
+}
+
+function toggleHint() {
+  const h = document.getElementById('hint-box');
+  h.classList.toggle('show');
+}
+
+function next() {
+  current++;
+  render();
+}
+
+function showScore(area) {
+  document.getElementById('counter').textContent = 'Complete!';
+  document.getElementById('prog').style.width = '100%';
+  const pct = Math.round(score/qs.length*100);
+  let msg = pct >= 90 ? 'Outstanding — you know your HAZCOM!' : pct >= 70 ? 'Good work! Review the missed questions.' : 'Keep studying — safety knowledge saves lives.';
+  area.innerHTML = `<div class="score-card">
+    <div class="score-big">${score}/${qs.length}</div>
+    <div class="score-label">${pct}% — ${msg}</div>
+    <div class="stats-row">
+      <div class="stat-box"><div class="stat-n" style="color:#1D9E75">${score}</div><div class="stat-l">Correct</div></div>
+      <div class="stat-box"><div class="stat-n" style="color:#A32D2D">${qs.length-score}</div><div class="stat-l">Missed</div></div>
+      <div class="stat-box"><div class="stat-n">${pct}%</div><div class="stat-l">Score</div></div>
+    </div>
+    <button class="restart-btn" onclick="restart()"><i class="ti ti-refresh" aria-hidden="true"></i> Retake quiz</button>
+  </div>`;
+}
+
+function restart() { current = 0; score = 0; render(); }
+
+render();
+</script>

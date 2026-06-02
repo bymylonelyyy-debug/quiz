@@ -1,0 +1,163 @@
+
+<h2 class="sr-only">Kirby Seamanship 50-question interactive quiz covering lines, deck fittings, safety, and mooring</h2>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--font-sans)}
+#quiz-wrap{padding:1rem 0;max-width:680px}
+#progress-bar-bg{background:var(--color-background-secondary);border-radius:4px;height:6px;margin-bottom:1.5rem}
+#progress-bar{background:#1D9E75;height:6px;border-radius:4px;transition:width 0.3s}
+#q-counter{font-size:13px;color:var(--color-text-secondary);margin-bottom:.5rem}
+#q-text{font-size:17px;font-weight:500;color:var(--color-text-primary);line-height:1.5;margin-bottom:1.25rem}
+.opt-btn{display:block;width:100%;text-align:left;background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:10px 14px;font-size:15px;color:var(--color-text-primary);cursor:pointer;margin-bottom:8px;transition:background 0.15s}
+.opt-btn:hover:not(:disabled){background:var(--color-background-secondary)}
+.opt-btn.correct{background:#EAF3DE;border-color:#639922;color:#27500A}
+.opt-btn.wrong{background:#FCEBEB;border-color:#A32D2D;color:#501313}
+.opt-btn.reveal{background:#E6F1FB;border-color:#185FA5;color:#042C53}
+#hint-box{margin-top:1rem;padding:10px 14px;background:var(--color-background-secondary);border-left:3px solid #1D9E75;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;font-size:14px;color:var(--color-text-secondary);display:none;line-height:1.6}
+#hint-box span{font-weight:500;color:var(--color-text-primary)}
+#next-btn{margin-top:1.25rem;padding:10px 24px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;color:var(--color-text-primary);font-size:15px;cursor:pointer;display:none}
+#next-btn:hover{background:var(--color-background-secondary)}
+#score-wrap{text-align:center;padding:2rem 0;display:none}
+#score-num{font-size:48px;font-weight:500;color:#1D9E75;margin-bottom:.5rem}
+#score-label{font-size:16px;color:var(--color-text-secondary);margin-bottom:1.5rem}
+#restart-btn{padding:10px 28px;border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);background:transparent;color:var(--color-text-primary);font-size:15px;cursor:pointer}
+#restart-btn:hover{background:var(--color-background-secondary)}
+</style>
+<div id="quiz-wrap">
+  <div id="progress-bar-bg"><div id="progress-bar" style="width:2%"></div></div>
+  <div id="q-counter">Question 1 of 50</div>
+  <div id="q-text"></div>
+  <div id="options"></div>
+  <div id="hint-box"><span>Hint: </span><span id="hint-text"></span></div>
+  <button id="next-btn">Next question →</button>
+  <div id="score-wrap">
+    <div id="score-num"></div>
+    <div id="score-label"></div>
+    <button id="restart-btn">Retake quiz</button>
+  </div>
+</div>
+<script>
+const qs=[
+{q:"What are timberheads also known as?",o:["Cavels","Bitts","Chocks","H-bits"],a:1,hint:"Think of the letter that describes a similar-shaped deck fitting."},
+{q:"Timberheads are approximately how tall?",o:["10 inches","20 inches","36 inches","48 inches"],a:1,hint:"They're about the height of two standard rulers stacked."},
+{q:"What is the other name for a Cavel?",o:["Timberhead","Bitt","Cleat","Chock"],a:2,hint:"You'd find this word on smaller sailboats too."},
+{q:"When working near a Cavel, what is the key safety rule?",o:["Work as close as possible","Work away from the Cavel","Always use gloves","Stand on top of it"],a:1,hint:"Distance from the fitting protects your hands and wrists."},
+{q:"What is the 'two part rule' for buttons and cavels?",o:["Never use more than two buttons","Anything over two parts will foul the fitting","Use two lines on every fitting","Inspect every two hours"],a:1,hint:"Their concave shape is the reason for this limit."},
+{q:"What shape are Buttons?",o:["H-shaped","Horn-shaped","Mushroom-shaped","Oval"],a:2,hint:"Think of a classic kitchen pantry item shape."},
+{q:"What should you NEVER use a D-Ring for?",o:["Attaching portable rigging","Securing an eye","Changing lead direction","Holding a topping line"],a:2,hint:"The warning is printed in red on the training slide."},
+{q:"What makes a Spool/Roller Button different from a regular button?",o:["It is larger","It rolls, preventing chaffing","It is made of wood","It has two horns"],a:1,hint:"Think pulley-like action."},
+{q:"Where are you most likely to find Chocks used?",o:["At barge corners only","On boats with face wires/ropes","Buried in the ground","At the stern of every barge"],a:1,hint:"They guide face wires on the towboat itself."},
+{q:"What is a Capstan best described as?",o:["A type of anchor","A powered revolving timberhead","A heavy anchor chain","A type of knot"],a:1,hint:"It does mechanically what a timberhead does by hand."},
+{q:"Where are Quarter Bits/Cavels found?",o:["Barge corners","Boat sides","Lock walls","Below the waterline"],a:1,hint:"They're used to tie the boat alongside a barge or dock."},
+{q:"Why does Kirby avoid natural fiber lines on inland vessels?",o:["Too expensive","They float and tangle","They absorb water and rot from inside","Too stiff to handle"],a:2,hint:"Water and hidden internal decay are the two problems."},
+{q:"Which of these is NOT a natural fiber line material?",o:["Cotton","Manila","Polysteel","Hemp"],a:2,hint:"The odd one out is Kirby's standard line choice."},
+{q:"Why does Kirby specifically avoid Nylon line?",o:["Too heavy when wet","Too much elasticity — dangerous snap-back when it breaks","Too expensive","Not strong enough"],a:1,hint:"It stores energy like a rubber band."},
+{q:"What is the standard line material at Kirby?",o:["Nylon","Dacron","Polysteel","Kevlar"],a:2,hint:"It's a polypropylene-based product."},
+{q:"What is a key safety advantage of Polysteel over Nylon?",o:["It is cheaper","It parts one strand at a time, giving warning","It is lighter","It never wears out"],a:1,hint:"This warning gives crew time to move out of the danger zone."},
+{q:"Spectra (Dynema) lines are used on Kirby boats for what specific purpose?",o:["Dock lines","Check lines","Face ropes","Lock lines"],a:2,hint:"These lines go around the spool/roller buttons at the bow."},
+{q:"Why do Synthetic Blend lines often fail in the towing industry?",o:["They are too stiff","Different fibers stretch at different rates","They are too cheap","They absorb water"],a:1,hint:"When two fibers share a line, they don't always agree on how much to stretch."},
+{q:"What tensile strength does the 1 3/4\" Polysteel barge line have?",o:["48,050 lb","68,000 lb","55,000 lb","82,000 lb"],a:1,hint:"It's roughly 40% stronger than standard polypropylene."},
+{q:"Which line defect involves the fiber appearing melted or shiny?",o:["Pulled strand","Compression","Melted or glazed fiber","Inconsistent diameter"],a:2,hint:"Friction heat can cause this visual change."},
+{q:"What are the two most critical safety rules for line handling?",o:["Wear gloves and boots","Stay out of the line of fire and keep body parts from bytes of the line","Always use double lines and check the condition","Never work alone and always report to the captain"],a:1,hint:"These two rules appear in large text on the safety slide."},
+{q:"Shock loading occurs when a line does what?",o:["Gets wet","Comes under a sudden heavy strain","Has a knot tied in it","Is used on a wooden pier"],a:1,hint:"Sudden, not gradual, is the key word."},
+{q:"What does PCTC stand for?",o:["Pre-Crew Task Check","Pre-Critical Task Conference","Post-Critical Task Chart","Preliminary Crew Training Criteria"],a:1,hint:"It's a safety briefing before a critical operation."},
+{q:"Who conducts the PCTC?",o:["Any deckhand","The engineer","The Officer of the Watch (OOW)","The fleet master"],a:2,hint:"The watch officer is responsible for the crew during their watch."},
+{q:"From where should new Polysteel line be pulled when making a new line?",o:["The outside of the coil","The center of the coil","Either end","The bottom of the coil"],a:1,hint:"Think of how a ball of yarn is used — same principle."},
+{q:"What diameter and length coil does Kirby's standard Polysteel line come in?",o:["1\" or 1.25\", 400 ft","1.5\" or 1.75\", 600 ft","2\" or 2.25\", 500 ft","1.75\" or 2\", 750 ft"],a:1,hint:"Three-strand and 600 feet."},
+{q:"What is the standard eye size for an eye splice on a Polysteel line?",o:["One foot","Two feet","Three feet","Four feet"],a:2,hint:"The standard uses the same number as the minimum tucks."},
+{q:"What tool is traditionally used to open strands when splicing?",o:["Marlinspike","Fid","Belaying pin","Heaving stick"],a:1,hint:"It is conically shaped and traditionally made of wood."},
+{q:"A knot weakens a line by approximately how much?",o:["10%","25%","50%","75%"],a:2,hint:"Half the strength is the rule of thumb."},
+{q:"Which knot is used to tie two lines of different diameters together?",o:["Bowline","Square knot","Sheet bend (becket bend)","Eye splice"],a:2,hint:"It's also called the becket bend."},
+{q:"What is 'Faking Down' a line?",o:["Coiling it in a circle","Laying it in a zig-zag pattern so it pays out without tangling","Tying it to a fitting","Cutting it to a shorter length"],a:1,hint:"The shape it makes on the deck looks like a repeating S or Z."},
+{q:"What does 'Fouling Down' a line mean?",o:["Dropping it overboard","Binding it so it can't be loosened after a load is applied","Cutting it to the wrong length","Running it through a chock"],a:1,hint:"A fouled line often has to be cut to release."},
+{q:"What is a 'Leaving Line'?",o:["A line used to depart a dock","A line you don't mind leaving behind","The first line caught when docking","A line used on lock walls"],a:1,hint:"Old dock lines and fleet lines often become these."},
+{q:"A Dock Line typically ranges in length from:",o:["25 to 75 feet","75 to 150 feet","150 to 300 feet","300 to 600 feet"],a:1,hint:"It has an eye in at least one end."},
+{q:"A Lock Line is typically used for what purpose?",o:["Tying a barge to another barge","Assisting the tow entering and securing into a lock chamber","Connecting the bow to a dock","Holding the tow while wires are replaced"],a:1,hint:"The name gives it away — think waterway locks."},
+{q:"What is a Check Line?",o:["A line used to inspect rigging","Any long, strong line used to slow, swing, or stop movement of the tow","A short breast line","A line used only in locks"],a:1,hint:"Think of 'checking' the speed or direction of the tow."},
+{q:"What is the purpose of a Topping Line?",o:["To hold a barge to a dock","To flip or pivot barges without an assist boat","To replace a broken wire","To secure the boat to a lock wall"],a:1,hint:"It acts as a hinge, enabling 'building tow on the fly.'"},
+{q:"Safety Lines are placed over the rigging because:",o:["They look neater","They hold the tow together if the wires break","They are required by the lockmaster","They prevent the wires from rusting"],a:1,hint:"They're a backup, not primary rigging."},
+{q:"A Head Line connects what?",o:["Two anchor chains","The bow of a vessel to another vessel or dock","The stern to a lock wall","Two barges side-by-side at the stern"],a:1,hint:"When connecting two barges it's called a 'center line.'"},
+{q:"Shore lines and bank wires typically connect to what anchoring point on shore?",o:["A dock cleat","A dead-man buried in the ground","A bridge support","A pile driven into the riverbed"],a:1,hint:"This buried anchor is invisible until you trace the cable."},
+{q:"What is a Heaving Line used for?",o:["Checking the depth of water","Transporting a large line over a distance","Tying two barges together","Pulling a check line tight"],a:1,hint:"The weighted end gives it the range."},
+{q:"What is the Monkey Fist?",o:["A type of knot used on dock lines","The weighted end of a heaving line","A nickname for a timberhead","A type of rigging wire"],a:1,hint:"It's what you throw first."},
+{q:"What does 'Dipping an Eye' allow you to do?",o:["Inspect a line for damage","Catch the same fitting as another vessel's line without blocking their removal","Change the direction of a lead","Secure a line to a D-Ring"],a:1,hint:"It's about courtesy and efficiency at a shared fitting."},
+{q:"When coiling a line, you start with which end?",o:["The eye","The bitter end","The middle","Either end works"],a:1,hint:"The bitter end is the free, non-eye end."},
+{q:"A 'Lead' is best defined as:",o:["The weight at the end of a heaving line","The direction a line is laid for towing, mooring, or lashing","The distance from the bow to the stern","The first line caught when docking"],a:1,hint:"The word describes direction and purpose together."},
+{q:"Breast leads hold a vessel to a dock or other vessel at approximately what angle?",o:["45 degrees","60 degrees","90 degrees","30 degrees"],a:2,hint:"They run roughly perpendicular to the vessel's side."},
+{q:"Spring leads keep barges from doing what?",o:["Swinging out from the dock","Moving fore and aft","Sinking","Drifting sideways"],a:1,hint:"Fore and aft is the fore-and-aft axis — lengthwise."},
+{q:"What are the two sub-categories of Spring leads?",o:["Breast and shore","Port and starboard","Towing and backing","Upstream and downstream"],a:2,hint:"Think about what direction of movement each one resists."},
+{q:"When tying off in current, what method does Kirby use?",o:["Back and Release (BAR)","Tie Upstream, Release Downstream (T.U.R.D.)","Double Spring, Single Breast (DSSB)","Tie Downstream, Release Upstream (TDRU)"],a:1,hint:"The acronym spells something memorable."},
+{q:"How many lines minimum does Kirby SOP require secured on a barge at dock for transfer?",o:["Two","Four","Six","Eight"],a:2,hint:"It's an even number greater than four."},
+{q:"In a non-current situation, which line is typically caught first when docking?",o:["A backing lead on the stern","A breast lead amidships","A towing lead on the head of the tow","A shore line"],a:2,hint:"You want to stop the tow's forward motion first."}
+];
+
+let cur=0,score=0,answered=false;
+
+function render(){
+  const d=qs[cur];
+  document.getElementById('q-counter').textContent=`Question ${cur+1} of ${qs.length}`;
+  document.getElementById('q-text').textContent=d.q;
+  document.getElementById('progress-bar').style.width=((cur/qs.length)*100)+'%';
+  const op=document.getElementById('options');
+  op.innerHTML='';
+  d.o.forEach((txt,i)=>{
+    const b=document.createElement('button');
+    b.className='opt-btn';
+    b.textContent=txt;
+    b.onclick=()=>choose(i,b);
+    op.appendChild(b);
+  });
+  document.getElementById('hint-box').style.display='none';
+  document.getElementById('next-btn').style.display='none';
+  answered=false;
+}
+
+function choose(i,btn){
+  if(answered)return;
+  answered=true;
+  const d=qs[cur];
+  const btns=document.querySelectorAll('.opt-btn');
+  btns.forEach((b,idx)=>{
+    b.disabled=true;
+    if(idx===d.a)b.classList.add('correct');
+    else if(idx===i&&i!==d.a)b.classList.add('wrong');
+  });
+  if(i===d.a)score++;
+  document.getElementById('hint-text').textContent=d.hint;
+  document.getElementById('hint-box').style.display='block';
+  document.getElementById('next-btn').style.display=(cur<qs.length-1)?'inline-block':'none';
+  if(cur===qs.length-1){
+    setTimeout(showScore,400);
+  }
+}
+
+function showScore(){
+  document.getElementById('q-counter').style.display='none';
+  document.getElementById('q-text').style.display='none';
+  document.getElementById('options').style.display='none';
+  document.getElementById('hint-box').style.display='none';
+  document.getElementById('next-btn').style.display='none';
+  const s=document.getElementById('score-wrap');
+  s.style.display='block';
+  document.getElementById('score-num').textContent=score+'/'+qs.length;
+  const pct=Math.round((score/qs.length)*100);
+  let msg='';
+  if(pct>=90)msg='Outstanding — you know your lines!';
+  else if(pct>=75)msg='Good work — review a few more slides and retake.';
+  else if(pct>=60)msg='Getting there — more review recommended.';
+  else msg='Keep studying — safety knowledge saves lives.';
+  document.getElementById('score-label').textContent=`${pct}% — ${msg}`;
+}
+
+document.getElementById('next-btn').onclick=()=>{cur++;render();};
+document.getElementById('restart-btn').onclick=()=>{
+  cur=0;score=0;answered=false;
+  document.getElementById('q-counter').style.display='';
+  document.getElementById('q-text').style.display='';
+  document.getElementById('options').style.display='';
+  document.getElementById('score-wrap').style.display='none';
+  render();
+};
+
+render();
+</script>

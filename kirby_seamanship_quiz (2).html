@@ -1,0 +1,207 @@
+
+<style>
+.quiz-wrap{padding:1.5rem 0;font-family:var(--font-sans)}
+.progress-bar{height:6px;background:var(--color-background-secondary);border-radius:3px;margin-bottom:1.5rem;overflow:hidden}
+.progress-fill{height:100%;background:#1D9E75;border-radius:3px;transition:width 0.4s}
+.q-counter{font-size:13px;color:var(--color-text-secondary);margin-bottom:0.5rem}
+.q-text{font-size:16px;font-weight:500;color:var(--color-text-primary);margin-bottom:1.25rem;line-height:1.6}
+.choices{display:flex;flex-direction:column;gap:10px;margin-bottom:1rem}
+.choice-btn{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:12px 16px;text-align:left;font-size:15px;color:var(--color-text-primary);cursor:pointer;transition:background 0.15s,border-color 0.15s;line-height:1.5}
+.choice-btn:hover:not(:disabled){background:var(--color-background-secondary);border-color:var(--color-border-primary)}
+.choice-btn.correct{background:#E1F5EE;border-color:#0F6E56;color:#085041}
+.choice-btn.wrong{background:#FCEBEB;border-color:#A32D2D;color:#501313}
+.choice-btn.reveal{background:#E1F5EE;border-color:#0F6E56;color:#085041}
+.choice-btn:disabled{cursor:default}
+.hint-box{background:var(--color-background-secondary);border-left:3px solid #1D9E75;border-radius:0 var(--border-radius-md) var(--border-radius-md) 0;padding:12px 16px;margin-bottom:1.25rem;font-size:14px;color:var(--color-text-secondary);line-height:1.6;display:none}
+.hint-box.show{display:block}
+.feedback{font-size:14px;font-weight:500;margin-bottom:1rem;min-height:22px}
+.feedback.ok{color:#0F6E56}
+.feedback.no{color:#A32D2D}
+.nav-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nav-btn{background:var(--color-background-primary);border:0.5px solid var(--color-border-secondary);border-radius:var(--border-radius-md);padding:9px 20px;font-size:14px;cursor:pointer;color:var(--color-text-primary);transition:background 0.15s}
+.nav-btn:hover{background:var(--color-background-secondary)}
+.nav-btn.primary{background:#1D9E75;border-color:#1D9E75;color:#fff}
+.nav-btn.primary:hover{background:#0F6E56}
+.nav-btn:disabled{opacity:0.4;cursor:default}
+.score-panel{text-align:center;padding:2rem 0}
+.score-num{font-size:48px;font-weight:500;color:#1D9E75}
+.score-label{font-size:16px;color:var(--color-text-secondary);margin-top:0.5rem}
+.score-grade{font-size:22px;font-weight:500;margin-top:1rem;color:var(--color-text-primary)}
+.restart-btn{margin-top:1.5rem;background:#1D9E75;border:none;border-radius:var(--border-radius-md);padding:12px 28px;font-size:15px;color:#fff;cursor:pointer}
+.restart-btn:hover{background:#0F6E56}
+.q-num-grid{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.5rem}
+.q-dot{width:28px;height:28px;border-radius:4px;border:0.5px solid var(--color-border-secondary);font-size:12px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--color-text-secondary);background:var(--color-background-primary)}
+.q-dot.done-ok{background:#E1F5EE;border-color:#0F6E56;color:#085041}
+.q-dot.done-no{background:#FCEBEB;border-color:#A32D2D;color:#501313}
+.q-dot.active{border-color:#1D9E75;font-weight:500;color:#1D9E75}
+</style>
+
+<div class="quiz-wrap" id="app">
+  <h2 class="sr-only">Kirby Seamanship Quiz — 50 questions on rigging, navigation lights, and lookout duties</h2>
+  <div id="quiz-view">
+    <div class="progress-bar"><div class="progress-fill" id="prog"></div></div>
+    <div class="q-num-grid" id="dotgrid"></div>
+    <div class="q-counter" id="qcount"></div>
+    <div class="q-text" id="qtext"></div>
+    <div class="choices" id="choices"></div>
+    <div class="hint-box" id="hintbox"></div>
+    <div class="feedback" id="feedback"></div>
+    <div class="nav-row">
+      <button class="nav-btn" id="prevBtn" onclick="nav(-1)">← Previous</button>
+      <button class="nav-btn primary" id="nextBtn" onclick="nav(1)">Next →</button>
+      <button class="nav-btn" id="finishBtn" style="display:none" onclick="showScore()">Finish quiz</button>
+    </div>
+  </div>
+  <div id="score-view" style="display:none">
+    <div class="score-panel">
+      <div class="score-num" id="scoreNum"></div>
+      <div class="score-label">out of 50 correct</div>
+      <div class="score-grade" id="scoreGrade"></div>
+      <button class="restart-btn" onclick="restart()">Retake quiz</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const Qs=[
+{q:"What should NEVER be used to stop a barge when coming into a fleet or dock?",a:["Wire","Soft line","Chain sling","Ratchet"],c:0,h:"Think about shock loads — wire is not designed to absorb sudden impact forces."},
+{q:"What type of line should always be used to stop a barge?",a:["Wire","Chain sling","Soft line","Rigging strap"],c:2,h:"Once this line is caught, the barge can be 'checked down' and spotted properly."},
+{q:"What is the purpose of a ratchet?",a:["To cut wire","To connect chain links","To tighten wires so barges fit firmly together","To anchor the jackstaff"],c:2,h:"It has seven basic parts including a handle, barrel, pelican hook, and dog."},
+{q:"How many basic parts does a ratchet have?",a:["Five","Six","Seven","Eight"],c:2,h:"They include handle, barrel, threaded rod, gear, bolt or shank, dog, pelican hook, and keeper."},
+{q:"What is a chain sling/strap used for?",a:["Connecting barges end to end","Anchoring the ratchet","Stopping barges","Cutting wire"],c:1,h:"The loop goes over a deck fitting and the chains attach to the ratchet."},
+{q:"What is an important note when placing a chain sling over a pelican hook?",a:["Make sure the loop is clean","Make sure loose chain links are shook back","Ensure the sling is oiled","Check for rust first"],c:1,h:"Loose chain links left hanging can become a serious hazard."},
+{q:"What do chain links do in a rigging setup?",a:["Tighten the wire","Add length to the rigging wire","Support the winch drum","Anchor the jackstaff"],c:1,h:"You connect them to the chain sling using a screw pin shackle."},
+{q:"What are the two lengths of rigging wires?",a:["25 ft and 50 ft","35 ft and 65 ft","40 ft and 80 ft","30 ft and 60 ft"],c:1,h:"One eye is 3 ft, the other is 1 ft."},
+{q:"Which eye of a rigging wire connects to the pelican hook?",a:["The large 3 ft eye","The small 1 ft eye","Either eye","The center loop"],c:1,h:"The large eye connects to deck fittings."},
+{q:"What is a 'Tooth Pick' used for?",a:["Marking wire endpoints","Keeping threaded rods from turning while tightening","Connecting chain links","Measuring wire length"],c:1,h:"They are round steel rods inserted through the ratchet during tightening."},
+{q:"What is a 'Cheater Pipe' used for?",a:["Measuring barge width","Extending the ratchet handle for extra leverage","Cutting wire","Connecting shackle pins"],c:1,h:"Using it to tighten a wire to maximum tension is called 'towboat tight.'"},
+{q:"What phrase describes wire tightened to maximum tension using a cheater pipe?",a:["Fleet tight","Dock tight","Towboat tight","Chain tight"],c:2,h:"This is the standard of tightness expected when rigging barges together."},
+{q:"What is a shackle?",a:["A permanent chain connector","A nonpermanent, portable chain link","A type of wire splice","A barge cleat"],c:1,h:"They are used for many things in the towing business."},
+{q:"What type of shackle does offshore typically use?",a:["Slip pin shackle","Screw pin shackle","Bolted shackle with double cotter pins","Single bolt shackle"],c:2,h:"The double cotter pins add extra security in offshore conditions."},
+{q:"What important note applies to ALL wire before tightening?",a:["Grease the wire","Make sure it is not fouled","Inspect for rust","Test the ratchet handle"],c:1,h:"A fouled wire will not tighten properly and can cause rigging failure."},
+{q:"What is the key safety rule when working near the water's edge?",a:["Always work facing the water","Never work with your back to the water","Always kneel when working at the edge","Use two hands at all times"],c:1,h:"'Look where you step, step where you look' is the companion reminder."},
+{q:"What is a barge deck winch used for?",a:["Steering the tow","Tightening steel cable when lashing barges or mooring to a dock","Cutting rigging wire","Measuring water depth"],c:1,h:"Most inland winches are hand operated."},
+{q:"When using a barge deck winch, what must you establish first?",a:["A safe anchor point","A fair lead","A tightening angle","A chain connection"],c:1,h:"Tightening should be done from chest to waist level after establishing this."},
+{q:"What is the standard specification for a barge deck winch wire/cable?",a:["5-strand, 3/4 inch, 50 ft","7-strand, 7/8 to 1 inch diameter, 75 ft galvanized","6-strand, 1 inch, 65 ft","7-strand, 1.5 inch, 100 ft"],c:1,h:"It has a 3 ft eye on one end and is Kirby's standard for inland steel cable."},
+{q:"When splicing barge cable, what rule must NEVER be violated regarding U-bolt clamps?",a:["Never use more than three clamps","Never saddle a dead end","Never use galvanized clamps","Never over-tighten the nuts"],c:1,h:"The saddle of the clamp goes on the live (long) end, not the dead (short) end."},
+{q:"What does 'Strung Out' mean in tow configuration?",a:["Barges are side by side","Barges are rigged end to end","Barges are at anchor","A barge has broken loose"],c:1,h:"This is the most common long-distance towing arrangement."},
+{q:"What are 'Fore and Aft Wires' used for?",a:["Keep the tow from shifting side to side","Hold barges together end to end","Anchor the tow to the bottom","Connect the boat to the barge"],c:1,h:"On 'Red Flag' tows, most captains want 4 parts on these."},
+{q:"What are 'Jockey Wires' used for in a strung-out tow?",a:["Hold barges end to end","Keep the tow from shifting side to side","Connect the boat to the tow","Anchor drag strings"],c:1,h:"They anchor on one barge and cross over to the other barge at an angle."},
+{q:"What three things must be complete before a coupling is considered finished?",a:["All wires laid, all wires tight, safety lines on","All wires inspected, ratchets turned, captain approved","Fore and aft wires, jockey wires, chain links","Soft lines on, wires tight, captain notified"],c:0,h:"Any one of these missing means the coupling is incomplete."},
+{q:"What does 'Doubled or Breasted Up' mean?",a:["Barges rigged end to end","Two or more barges rigged side to side","A barge connected to the boat on both sides","Extra wires on the steering coupling"],c:1,h:"Breast wires and scissor wires are used in this configuration."},
+{q:"What do 'Breast Wires' do in a side-by-side barge configuration?",a:["Hold barges together end to end","Hold breasted barges together side to side at or near 90° angles","Keep the tow from going too fast","Connect the boat to the face barge"],c:1,h:"They run perpendicular to the length of the barge."},
+{q:"What do 'Scissor Wires' do?",a:["Cut excess wire length","Hold breasted barges together and keep them from shifting","Replace breast wires in heavy current","Connect chain links to ratchets"],c:1,h:"They cross diagonally across the coupling, forming an X pattern."},
+{q:"What is the 'Steering Coupling'?",a:["The last barge coupling at the front of the tow","The first barge-to-barge coupling away from the boat","The coupling used to break the tow","The coupling between drag strings"],c:1,h:"It takes all the torque when the captain steers hard from port to starboard."},
+{q:"What is a 'Break Coupling'?",a:["A coupling that has failed","The steering coupling on a single-barge tow","A coupling set up to be easily broken down and rebuilt for lock transit","The coupling between a push string and drag string"],c:2,h:"You may have to break your tow several times on a long trip to fit through lock chambers."},
+{q:"What is a 'High-Lo' coupling?",a:["Rigging a loaded barge to an empty barge","Two barges at different depths","A high-tension strung out coupling","Two barges with different wire lengths"],c:0,h:"Long wires are used to hold this type of coupling together."},
+{q:"What is an 'Ice Coupling'?",a:["A coupling used only in cold weather","Positioning the tow Rake to Rake letting the square ends lead","A double-rigged coupling to handle ice loads","A coupling between two empty barges"],c:1,h:"A rake will try to climb the ice if the square end doesn't lead, causing stress on the steel."},
+{q:"What is 'Hip Towing'?",a:["Towing a barge astern on a hawser","Moving a barge with the boat secured alongside it","Towing side by side on open water","A method of towing in ice"],c:1,h:"The boat usually hangs its stern over a little to allow the rudders to be effective in both directions."},
+{q:"What is a 'Spike' in tow terminology?",a:["A pointed fitting on the barge bow","One barge positioned outside the push string","A metal rod used in rigging","The front barge of a strung-out tow"],c:1,h:"A towing breast wire holds the spiked barge abreast and keeps it from falling back."},
+{q:"What is a 'Drag String'?",a:["A string of damaged barges","A string or strings of barges outside the push string","The boat's tow line","The last barge in a strung-out tow"],c:1,h:"It sits outside the push string on the outer edges of the tow."},
+{q:"What is the 'Face Barge'?",a:["The barge with navigation lights","The barge or barges the boat is faced up to","The front barge of any drag string","The outside barge in a breasted tow"],c:1,h:"The push string is the string of barges the boat is pushed up against."},
+{q:"Why do powered marine vessels have red and green running lights?",a:["For decorative purposes","To indicate cargo type","To show vessel type and direction","These are required for all vessels to indicate they are moving"],c:2,h:"Additional lights beyond red and green tell observers what kind of vessel it is and what it is doing."},
+{q:"How many white towing lights indicate a towboat is pushing barges?",a:["One","Two","Three","Four"],c:1,h:"One white light means no tow; two white towing lights means pushing barges."},
+{q:"What color are the barge navigation lights on the port side?",a:["Green","White","Amber","Red"],c:3,h:"Think of the mnemonic: port = red (port wine is red)."},
+{q:"What color is the center flasher on a barge?",a:["White","Red","Green","Amber"],c:3,h:"The amber center flasher is distinct from the port (red) and starboard (green) lights."},
+{q:"What is the Jackstaff?",a:["A radio antenna on the wheelhouse","A mast at the center of the head of the tow with a pennant flag","The flagpole on the boat","A depth sounder pole"],c:1,h:"It allows the pilot to judge wind direction and velocity up to 1,100 feet away during daylight."},
+{q:"What is the 'Peep' or 'Swing Light'?",a:["A spotlight for nighttime rigging","A dim blue light on top of the Jackstaff","A red warning light on the barge","A white light on the stern of the boat"],c:1,h:"It helps the boat operator at night see where the center of the head of the tow is."},
+{q:"What is a Sounder?",a:["The vessel horn system","A depth finder mounted on the head of the tow","A water speed indicator","A bilge pump alarm"],c:1,h:"It usually portable, and a minimum of 2 people are required to safely transport and deploy it."},
+{q:"What does the 'General Alarm' signal?",a:["Shift change","Arrival at dock","Any emergency on the vessel","Meals are ready"],c:2,h:"It is the only metal-on-metal bell alarm on the boat."},
+{q:"How many short horn blasts mean DANGER?",a:["Two","Three","Four","Five"],c:3,h:"Each blast is one second long. If you're on the tow, move to the center of your barge and look for the danger."},
+{q:"What is the purpose of a Lookout?",a:["To operate the deck winch","To help the captain keep a full appraisal of the vessel's surroundings","To check navigation lights at night","To monitor cargo levels"],c:1,h:"No other duties should interfere with lookout responsibilities."},
+{q:"What is the DART model in radio communication?",a:["Direct, Alert, Respond, Transmit","Direct, Acknowledge, Respond, Take Action","Detect, Alert, Relay, Track","Direct, Assess, Report, Track"],c:1,h:"It's a four-step loop that continues repeating to ensure directives are clearly sent, understood, and verified."},
+{q:"When using hand signals and moving FORWARD, which way do you face?",a:["Face the boat","Face away from the boat","Face port","Face the nearest barge"],c:1,h:"The direction you face tells the operator which direction to move the tow."},
+{q:"What does the term 'Wide' mean in radio communication positioning?",a:["The vessel is going too fast","The distance from the side of your vessel to another object","The barge is empty","The tow is too long for the lock"],c:1,h:"This is distinct from 'Below' (distance from head of vessel) and 'Above' (distance past an object)."},
+{q:"What does 'Below' mean as a radio communication distance term?",a:["The distance from the side of your vessel to another object","The distance from the head of your vessel past an object","The distance from the head of your vessel to another object","Depth of water below the barge"],c:2,h:"Compare with 'Above,' which is distance FROM the head of your vessel PAST an object."},
+{q:"What does 'double rigged' mean at the steering coupling?",a:["Using two ratchets on each coupling","Rigging two fore and aft wires on each side of the coupling","Two chain slings on each side","Two shackles connecting each wire"],c:1,h:"The steering coupling is extra-reinforced because it takes all the torque from steering hard port or starboard."},
+{q:"What is the Type I PFD used for and where is it stored?",a:["Work vest, worn at all times on deck","Emergency use only, stored in racks in galley, bunkrooms, and wheelhouse","Training vest, stored in the training room","Day use vest, stored in the engine room"],c:1,h:"The Type III or Type V is your everyday work vest that you wear any time you're near the water."}
+];
+
+let cur=0,answers=new Array(50).fill(null);
+
+function render(){
+  const q=Qs[cur];
+  document.getElementById('qcount').textContent=`Question ${cur+1} of 50`;
+  document.getElementById('qtext').textContent=q.q;
+  document.getElementById('prog').style.width=((cur+1)/50*100)+'%';
+  const hint=document.getElementById('hintbox');
+  hint.textContent='💡 '+q.h;
+  hint.classList.remove('show');
+  const fb=document.getElementById('feedback');
+  fb.textContent='';fb.className='feedback';
+  const cc=document.getElementById('choices');
+  cc.innerHTML='';
+  q.a.forEach((opt,i)=>{
+    const b=document.createElement('button');
+    b.className='choice-btn';
+    b.textContent=opt;
+    const ans=answers[cur];
+    if(ans!==null){
+      b.disabled=true;
+      if(i===q.c) b.classList.add('reveal');
+      if(ans===i && i!==q.c) b.classList.add('wrong');
+      hint.classList.add('show');
+      if(ans===q.c){fb.textContent='✓ Correct!';fb.className='feedback ok';}
+      else{fb.textContent='✗ Incorrect — correct answer highlighted.';fb.className='feedback no';}
+    } else {
+      b.onclick=()=>pick(i);
+    }
+    cc.appendChild(b);
+  });
+  renderDots();
+  document.getElementById('prevBtn').disabled=(cur===0);
+  const isLast=cur===49;
+  const allDone=answers.every(a=>a!==null);
+  document.getElementById('nextBtn').style.display=isLast?'none':'inline-block';
+  document.getElementById('finishBtn').style.display=(isLast||allDone)?'inline-block':'none';
+}
+
+function pick(i){
+  answers[cur]=i;
+  render();
+}
+
+function nav(d){
+  cur=Math.max(0,Math.min(49,cur+d));
+  render();
+}
+
+function renderDots(){
+  const g=document.getElementById('dotgrid');
+  g.innerHTML='';
+  Qs.forEach((_,i)=>{
+    const d=document.createElement('div');
+    d.className='q-dot';
+    if(i===cur) d.classList.add('active');
+    if(answers[i]!==null){
+      d.classList.add(answers[i]===Qs[i].c?'done-ok':'done-no');
+    }
+    d.textContent=i+1;
+    d.onclick=()=>{cur=i;render();};
+    g.appendChild(d);
+  });
+}
+
+function showScore(){
+  let score=answers.filter((a,i)=>a===Qs[i].c).length;
+  document.getElementById('quiz-view').style.display='none';
+  document.getElementById('score-view').style.display='block';
+  document.getElementById('scoreNum').textContent=score+'/50';
+  let grade='';
+  if(score>=45) grade='Excellent — ready for the water! 🟢';
+  else if(score>=38) grade='Good work — review your missed questions.';
+  else if(score>=25) grade='Keep studying — revisit the material.';
+  else grade='Need more review — go back through the slides.';
+  document.getElementById('scoreGrade').textContent=grade;
+}
+
+function restart(){
+  answers=new Array(50).fill(null);
+  cur=0;
+  document.getElementById('score-view').style.display='none';
+  document.getElementById('quiz-view').style.display='block';
+  render();
+}
+
+render();
+</script>

@@ -1,0 +1,182 @@
+
+<style>
+  .quiz-wrap { padding: 1rem 0; font-family: var(--font-sans); }
+  .progress-bar-bg { height: 6px; background: var(--color-background-secondary); border-radius: 3px; margin-bottom: 1.5rem; }
+  .progress-bar-fill { height: 6px; background: #1D9E75; border-radius: 3px; transition: width 0.4s; }
+  .q-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 1.25rem; margin-bottom: 1rem; }
+  .q-num { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; }
+  .q-text { font-size: 16px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 1rem; line-height: 1.5; }
+  .opt-btn { display: block; width: 100%; text-align: left; padding: 10px 14px; margin-bottom: 8px; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); background: var(--color-background-primary); color: var(--color-text-primary); font-size: 14px; cursor: pointer; transition: background 0.15s; line-height: 1.4; }
+  .opt-btn:hover:not(:disabled) { background: var(--color-background-secondary); }
+  .opt-btn.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+  .opt-btn.wrong { background: #FCEBEB; border-color: #A32D2D; color: #501313; }
+  .opt-btn.reveal { background: #EAF3DE; border-color: #639922; color: #27500A; }
+  .hint-box { background: var(--color-background-secondary); border-left: 3px solid #1D9E75; border-radius: 0; padding: 10px 14px; margin-top: 8px; font-size: 13px; color: var(--color-text-secondary); display: none; line-height: 1.5; }
+  .hint-btn { background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 6px 14px; font-size: 13px; color: var(--color-text-secondary); cursor: pointer; margin-top: 4px; margin-bottom: 6px; }
+  .hint-btn:hover { background: var(--color-background-secondary); }
+  .next-btn { background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 8px 20px; font-size: 14px; color: var(--color-text-primary); cursor: pointer; margin-top: 8px; }
+  .next-btn:hover { background: var(--color-background-secondary); }
+  .feedback { font-size: 13px; font-weight: 500; margin-top: 6px; }
+  .score-card { background: var(--color-background-primary); border: 0.5px solid var(--color-border-tertiary); border-radius: var(--border-radius-lg); padding: 2rem; text-align: center; }
+  .score-big { font-size: 48px; font-weight: 500; color: #1D9E75; }
+  .stat-row { display: flex; gap: 12px; justify-content: center; margin-top: 1rem; }
+  .stat-box { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem 1.25rem; font-size: 13px; color: var(--color-text-secondary); }
+  .stat-box strong { display: block; font-size: 20px; font-weight: 500; color: var(--color-text-primary); }
+  .restart-btn { background: none; border: 0.5px solid var(--color-border-secondary); border-radius: var(--border-radius-md); padding: 10px 24px; font-size: 15px; cursor: pointer; margin-top: 1.5rem; color: var(--color-text-primary); }
+  .restart-btn:hover { background: var(--color-background-secondary); }
+</style>
+
+<div class="quiz-wrap">
+  <h2 class="sr-only">Kirby Basic Seamanship quiz — 50 questions</h2>
+  <div id="quiz-area"></div>
+</div>
+
+<script>
+const ALL_Q = [
+  {q:"What is 'push towing'?", a:"Moving barges by pushing them ahead", opts:["Towing barges behind the boat","Moving barges by pushing them ahead","Anchoring barges side by side","Drifting barges with the current"], hint:"Modern towing method — the boat is behind, not in front."},
+  {q:"What is the 'bow' of a vessel?", a:"The front end of the vessel", opts:["The back end of the vessel","The right side","The front end of the vessel","The bottom of the hull"], hint:"Think of 'bow and arrow' — both point forward."},
+  {q:"What is the 'stern' (or 'aft') of a vessel?", a:"The back end of the vessel", opts:["The front end","The left side","The back end of the vessel","The highest deck"], hint:"Opposite of bow — where the wake comes from."},
+  {q:"'Starboard' refers to which side of the vessel?", a:"The right side looking forward from the bow", opts:["The left side looking forward","The right side looking forward from the bow","The upper deck","The stern section"], hint:"Starboard has more letters than 'port' — it's the right side."},
+  {q:"'Port' refers to which side of the vessel?", a:"The left side looking forward from the bow", opts:["The right side","The bottom hull","The left side looking forward from the bow","The engine room side"], hint:"Port and Left both have four letters."},
+  {q:"What is the 'Wheel House'?", a:"The highest deck level where the watch officer steers", opts:["Storage area for ropes","The highest deck level where the watch officer steers","The engine room","The bathroom area"], hint:"It's at the top — that's where navigation happens."},
+  {q:"What is the 'Main Deck'?", a:"The first deck above the waterline", opts:["The lowest part of the hull","The deck inside the engine room","The first deck above the waterline","The deck at the stern"], hint:"'Main' and 'first' — it's the primary working deck."},
+  {q:"What is a 'Bulwark'?", a:"A safety wall around the main deck that keeps crew from slipping overboard", opts:["A door that prevents water passage","A safety wall around the main deck that keeps crew from slipping overboard","Drain holes in the deck","Steel push structures at the bow"], hint:"It's a barrier — think of it as a fence around the deck."},
+  {q:"What are 'Scuppers'?", a:"Drain holes in the bulwark that drain water from the main deck", opts:["Padded steel push structures","Drain holes in the bulwark that drain water from the main deck","Storage lockers on deck","Engine room ventilation fans"], hint:"Water on deck has to go somewhere — through these holes."},
+  {q:"What is the 'Keel'?", a:"The lowest structural part of the hull", opts:["The highest deck","The fuel storage tank","The lowest structural part of the hull","The propeller shaft"], hint:"It's the backbone of the ship — runs along the very bottom."},
+  {q:"What is the 'Bilge' on a towboat?", a:"The lowest space in the hull", opts:["Fresh water storage","The lowest space in the hull","The engine coolant tank","The sewage treatment unit"], hint:"Water drains down to it — lowest point inside the hull."},
+  {q:"What is the 'Galley'?", a:"Where meals are prepared and eaten onboard", opts:["The bathroom","The engine room","Where meals are prepared and eaten onboard","Fuel storage compartment"], hint:"Same role as a kitchen on land."},
+  {q:"What is the nautical term for the bathroom onboard a vessel?", a:"Head", opts:["Galley","Head","Bunkroom","MSD"], hint:"It's one of the most basic maritime terms."},
+  {q:"What does MSD stand for?", a:"Marine Sanitation Device", opts:["Main Shaft Drive","Marine Sanitation Device","Manual Steering Device","Mechanical Safety Door"], hint:"It treats sewage — think sanitation."},
+  {q:"Why should anti-bacterial cleaners be AVOIDED in the MSD system?", a:"They kill the bacteria needed to treat sewage", opts:["They corrode metal pipes","They are too expensive","They kill the bacteria needed to treat sewage","They create toxic fumes"], hint:"The MSD uses biological processes — bacteria are essential."},
+  {q:"What is the purpose of 'Keel Coolers'?", a:"They act as a radiator for the engines, cooled by river or sea water", opts:["They cool the cargo tanks","They store ice for provisions","They act as a radiator for the engines, cooled by river or sea water","They reduce drag on the hull"], hint:"Like a car radiator, but uses water outside the hull instead of air."},
+  {q:"What are 'Main Steering Rudders' used for?", a:"Steering the vessel while moving ahead", opts:["Steering while backing","Controlling engine speed","Steering the vessel while moving ahead","Anchoring the vessel"], hint:"They work with forward movement — water needs to flow over them."},
+  {q:"What are 'Flanking Rudders' used for?", a:"Steering while backing", opts:["Steering while moving ahead","Controlling propeller pitch","Steering while backing","Balancing cargo load"], hint:"Flanking = when you're going in reverse direction."},
+  {q:"What is the 'Reduction Gear'?", a:"It transfers power from the engine to the tail shaft", opts:["It stores excess engine oil","It transfers power from the engine to the tail shaft","It reduces engine RPM for idle","It controls the fuel injection"], hint:"Think of it like the transmission in a car."},
+  {q:"What is the 'Shaft Stuffing Box' (Packing Gland)?", a:"The seal where the tail shaft passes through the hull", opts:["A fuel storage fitting","The seal where the tail shaft passes through the hull","A greasing point for the propeller","A drain plug for the bilge"], hint:"Water wants to come in where the shaft exits — this stops it."},
+  {q:"What does the 'Segregated Bilge' do?", a:"Keeps shaft stuffing box water separate from the main bilge to prevent pollution", opts:["Stores extra fuel separately","Keeps shaft stuffing box water separate from the main bilge to prevent pollution","Separates fresh water from salt water","Isolates the generator bilge"], hint:"Keeps potentially contaminated water from being automatically pumped overboard."},
+  {q:"What are the two generators on a towboat for?", a:"To supply electricity; one runs while the other is on standby", opts:["To power the bilge pumps only","To supply electricity; one runs while the other is on standby","To run the winches","To provide emergency propulsion"], hint:"Redundancy — you always need power, so one backs up the other."},
+  {q:"What safety item must always be placed under the generator control panel?", a:"A rubber mat", opts:["A wooden board","A rubber mat","A fire extinguisher","A life ring"], hint:"Electricity + water = danger — rubber insulates."},
+  {q:"What are 'Engine Room Blowers' used for?", a:"To cool the engine room and expel harmful exhaust gases", opts:["To inflate life rafts","To cool cargo tanks","To cool the engine room and expel harmful exhaust gases","To pressurize the fuel system"], hint:"Think ventilation — keeps the air breathable and temperatures down."},
+  {q:"What are 'Face Wires / Ropes' used for?", a:"To hold the boat tightly to the barges while pushing", opts:["To secure barges to the dock","To hold the boat tightly to the barges while pushing","To tie off to a lock wall","To tow behind the vessel"], hint:"They literally connect the boat's face to the barge."},
+  {q:"What does 'Face Up' mean?", a:"To apply the face wires/ropes connecting the boat to the barge", opts:["To turn the bow toward shore","To apply the face wires/ropes connecting the boat to the barge","To prepare the anchor","To raise the fleet deck"], hint:"You're putting the face wires on — facing up to the barge."},
+  {q:"What is 'Un-face / Break Out'?", a:"To remove the face wires/ropes from the barge", opts:["To start the main engines","To flood a void tank","To remove the face wires/ropes from the barge","To release the headline"], hint:"The reverse of facing up."},
+  {q:"What is 'Decking the Face Wires'?", a:"Rolling the ropes back onto the boat deck after removal", opts:["Attaching wires to the barge deck","Rolling the ropes back onto the boat deck after removal","Securing wires to deck cleats","Throwing wires overboard"], hint:"You bring the wires home so they aren't dragged when running light."},
+  {q:"What is the FIRST step before applying face wires?", a:"Catch a headline from the H-bit at the bow to a barge deck fitting", opts:["Start the hydraulic winch","Catch a headline from the H-bit at the bow to a barge deck fitting","Release the flanking rudders","Sound the horn twice"], hint:"You need a connection point first before tensioning wires."},
+  {q:"What must you get from the Captain before touching any wire or rope?", a:"The Captain's OK", opts:["A written log entry","A safety briefing","The Captain's OK","A buddy to assist"], hint:"Always check with command — the boat may be maneuvering."},
+  {q:"What does 'Light Boat' mean?", a:"Traveling with just the boat, not made up to barges", opts:["A boat with minimal fuel","Traveling with just the boat, not made up to barges","Running at reduced engine power","A vessel with no crew"], hint:"Nothing attached — just the towboat moving alone."},
+  {q:"What is the 'Fleet Deck'?", a:"An extended structure on the second deck of many boats, located at the bow", opts:["The lowest cargo deck","An extended structure on the second deck of many boats, located at the bow","The deck inside the galley","The generator deck"], hint:"It extends out at the bow to reach barges."},
+  {q:"What are 'Push / Tow Knees'?", a:"Padded steel structures at the bow that allow the boat to face barges of any height", opts:["Wooden bumpers on the barge","Padded steel structures at the bow that allow the boat to face barges of any height","Hydraulic stabilizers","Rubber guards on the keel"], hint:"They're cushioned contact points for pushing."},
+  {q:"The safety warning 'NEVER WORK WITH YOUR BACK TO THE WATER' means:", a:"Always face the water when working on deck to avoid falling overboard unseen", opts:["Never turn off bilge pumps","Always face the water when working on deck to avoid falling overboard unseen","Never store equipment near the rail","Keep life rings near the water side"], hint:"You can't react to what you can't see — stay aware of the water."},
+  {q:"What are the three basic barge shapes?", a:"End piece (rake), Box, and Double rake", opts:["Flat, Curved, and Square","End piece (rake), Box, and Double rake","Single, Double, and Triple hull","Tanker, Hopper, and Deck barge"], hint:"Think about how the ends are shaped — pointed or square."},
+  {q:"What is a 'Rake' on a barge?", a:"The slanted end designed to cut through the water", opts:["The flat square end","The cargo hold roof","The slanted end designed to cut through the water","The propeller guard"], hint:"It's angled — like the prow of a ship, designed for hydrodynamics."},
+  {q:"What is a 'Transom' on a barge?", a:"The square flat end of a barge", opts:["The slanted bow section","The square flat end of a barge","The cargo hatch cover","The keel plate"], hint:"Square ends — no taper, flat face."},
+  {q:"Why is it better to have a rake at both the bow and stern of a tow?", a:"It reduces drag and helps the tow move through the water more efficiently", opts:["It makes the barge easier to load","It allows more cargo capacity","It reduces drag and helps the tow move through the water more efficiently","It prevents collisions"], hint:"Hydrodynamics — sharp ends cut water, flat ends push it."},
+  {q:"How many hull types are there for tank barges?", a:"Three (Type I, II, and III)", opts:["Two","Three (Type I, II, and III)","Four","Five"], hint:"I, II, III — each with different levels of pollution prevention."},
+  {q:"A Type I hull has what feature and protection level?", a:"Double skin with larger voids — maximum preventative measures", opts:["Single skin — sufficient measures","Double skin with larger voids — maximum preventative measures","Double skin — significant measures","Triple skin — absolute prevention"], hint:"Type I = the best protection available."},
+  {q:"A Type III (single hull) barge has what between the cargo and the water?", a:"One sheet of steel", opts:["Two sheets of steel with a void space","One sheet of steel","A rubber liner","A double void space"], hint:"Single hull = minimal separation between cargo and environment."},
+  {q:"Why are Type III barges no longer used for dangerous liquid cargo in US waters?", a:"They have been phased out and are not legal for DL cargo", opts:["They are too slow","They are too expensive to operate","They have been phased out and are not legal for DL cargo","They cannot carry hazardous materials safely at speed"], hint:"Regulations caught up with their environmental risk."},
+  {q:"What are 'Line Decks'?", a:"The main decks at the ends of the barge where most deck work is done", opts:["Decks where cargo lines are stored","The main decks at the ends of the barge where most deck work is done","The walkways along the cargo tanks","The lower engine access decks"], hint:"Lines get caught here first — docking, locking, tow-building."},
+  {q:"What is the 'Headlog'?", a:"The vertical plate between the rake and line deck that helps barges fit together", opts:["A log used to measure cargo","The vertical plate between the rake and line deck that helps barges fit together","A horizontal beam at the stern","A cleat for tying headlines"], hint:"It's the mating face — barges butt up to it when joined."},
+  {q:"What are 'Gunnwales'?", a:"The walkways down the sides of a double hull barge (deck on top of wing tanks)", opts:["Safety rails on the towboat","The walkways down the sides of a double hull barge (deck on top of wing tanks)","The barge's cargo measuring rails","Rope guides on the bow"], hint:"The narrow walkway beside the cargo tanks."},
+  {q:"When must you carry items on the outboard side on a gunnwale?", a:"Always, when you must carry something while walking the gunnwale", opts:["Only when the barge is loaded","Only in rough weather","Always, when you must carry something while walking the gunnwale","Only when directed by the captain"], hint:"Outboard = away from the barge. If you drop it, it goes in the water, not on your foot."},
+  {q:"What is the 'Expansion Trunk'?", a:"The extension of the cargo holds above the main deck", opts:["A pressurized vent system","The extension of the cargo holds above the main deck","The bilge pump housing","The vapor recovery line"], hint:"Cargo expands — this gives it room above deck level."},
+  {q:"What is a 'Knuckle' on a barge?", a:"A rounded corner where two plates of steel meet", opts:["A locking pin for hatch covers","A rounded corner where two plates of steel meet","A type of deck fitting","A coupling for cargo hoses"], hint:"The builder rolls the plate over the corner — 'soften' the angle."},
+  {q:"What is a 'Collision Bulkhead'?", a:"A reinforced wall at the ends of cargo holds that absorbs bow or stern impact", opts:["A movable partition for cargo segregation","A reinforced wall at the ends of cargo holds that absorbs bow or stern impact","A watertight door on the towboat","A pressure relief panel"], hint:"Built to take the hit — protecting cargo holds from end collisions."},
+  {q:"What is the purpose of a 'Watertight Hatch'?", a:"A door that prevents the passage of water", opts:["A ventilation cover for cargo holds","A door that prevents the passage of water","A transparent inspection port","A safety valve for pressure relief"], hint:"Watertight = water cannot pass through it."},
+  {q:"What are 'Wing Tanks'?", a:"Void compartments running along the sides of a double hull barge for protection and flotation", opts:["Tanks that hold wing fuel for the barge engine","Void compartments running along the sides of a double hull barge for protection and flotation","Ballast tanks filled with water during loading","Extra cargo tanks along the sides"], hint:"They're on the sides — voids that protect the cargo holds."},
+  {q:"What is the 'P.V. Valve'?", a:"A Pressure/Vacuum relief valve that prevents the barge from over-pressurizing or imploding", opts:["A pump volume control","A Pressure/Vacuum relief valve that prevents the barge from over-pressurizing or imploding","A pipeline valve for vapor recovery","A pressure vessel inspection port"], hint:"P = Pressure, V = Vacuum — it relieves both extremes."},
+  {q:"What is the 'Pipeline Header'?", a:"The barge's external piping where it connects to the dock for loading and discharging", opts:["The main fuel line on the towboat","The barge's external piping where it connects to the dock for loading and discharging","The vapor vent at the top of the cargo tank","The stripping system pump housing"], hint:"Header = where connections are made — liquid and vapor lines."},
+  {q:"What are 'Drip Pans' used for?", a:"Containment devices under pipeline headers to catch spilled cargo during hose connects/disconnects", opts:["To collect rainwater on deck","Containment devices under pipeline headers to catch spilled cargo during hose connects/disconnects","To drain the barge bilge","To measure cargo flow rate"], hint:"Spills happen at connection points — drip pans catch it."},
+  {q:"What is the 'Slop Tank'?", a:"Temporary storage for residual cargo remaining after discharge", opts:["A waste water tank for the towboat galley","Temporary storage for residual cargo remaining after discharge","A tank for dirty bilge water","A fuel contamination storage tank"], hint:"After discharge, residual in lines, pump, and drip pans goes here."},
+  {q:"What is the 'Stripping System'?", a:"A small separate pump system to remove the last bit of cargo the main pump can't reach", opts:["A filter system for fuel","A small separate pump system to remove the last bit of cargo the main pump can't reach","A cargo heating system","A bilge dewatering pump"], hint:"It 'strips' the final dregs — the main pump can't get everything."},
+  {q:"What is a 'Sight Glass' on a barge?", a:"A window on each cargo tank allowing visual inspection without exposure to chemicals", opts:["A navigational periscope","A window on each cargo tank allowing visual inspection without exposure to chemicals","A reflective mirror for measuring tank levels","A magnifying lens for reading gauges"], hint:"Look in without opening up — safety first."},
+  {q:"The 'Bilge' of a barge refers to:", a:"The void spaces under the cargo holds", opts:["The main cargo compartment","The void spaces under the cargo holds","The drainage channels on deck","The bottom of the slop tank"], hint:"Lowest point inside — water and residual liquid collect here."},
+  {q:"Why was towing barges BEHIND the boat replaced by push towing?", a:"Hard to control trailing barges and barges could run over the boat if it grounded", opts:["Push towing uses less fuel","Hard to control trailing barges and barges could run over the boat if it grounded","Regulations required it for insurance","Push towing is faster in all conditions"], hint:"Two safety problems: control and what happens if the towboat stops suddenly."},
+  {q:"What is a 'Void Tank' on a barge?", a:"An empty tank used for flotation and protection", opts:["A tank used to store bilge water","An empty tank used for flotation and protection","A reserve cargo tank","A pressurized holding tank"], hint:"Empty on purpose — adds buoyancy and a buffer layer."},
+  {q:"What is the safety mantra about voids?", a:"ALWAYS AVOID A VOID!", opts:["Voids must be inspected daily","ALWAYS AVOID A VOID!","Voids are safe entry spaces","Voids must be pumped weekly"], hint:"They're confined spaces that may contain hazardous atmosphere."},
+];
+
+let questions = [...ALL_Q].sort(()=>Math.random()-0.5).slice(0,50);
+let current = 0;
+let score = 0;
+let answered = false;
+
+function shuffle(arr){ return [...arr].sort(()=>Math.random()-0.5); }
+
+function render(){
+  const area = document.getElementById('quiz-area');
+  if(current >= questions.length){
+    const pct = Math.round(score/questions.length*100);
+    area.innerHTML = `<div class="score-card">
+      <div style="font-size:14px;color:var(--color-text-secondary);margin-bottom:8px;">Quiz complete!</div>
+      <div class="score-big">${pct}%</div>
+      <div style="font-size:14px;color:var(--color-text-secondary);margin-top:4px;">${score} of ${questions.length} correct</div>
+      <div class="stat-row">
+        <div class="stat-box"><strong>${score}</strong>Correct</div>
+        <div class="stat-box"><strong>${questions.length-score}</strong>Incorrect</div>
+        <div class="stat-box"><strong>${pct}%</strong>Score</div>
+      </div>
+      <button class="restart-btn" onclick="restart()">Retake quiz</button>
+    </div>`;
+    return;
+  }
+  const q = questions[current];
+  const shuffled = shuffle(q.opts);
+  const prog = Math.round((current/questions.length)*100);
+  area.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <span style="font-size:13px;color:var(--color-text-secondary);">Question ${current+1} of ${questions.length}</span>
+      <span style="font-size:13px;color:var(--color-text-secondary);">Score: ${score}</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${prog}%"></div></div>
+    <div class="q-card">
+      <div class="q-text">${q.q}</div>
+      <div id="opts">
+        ${shuffled.map((o,i)=>`<button class="opt-btn" id="opt${i}" onclick="pick(${i},'${o.replace(/'/g,"&#39;")}')">${o}</button>`).join('')}
+      </div>
+      <button class="hint-btn" id="hint-btn" onclick="showHint()"><i class="ti ti-bulb" aria-hidden="true"></i> Show hint</button>
+      <div class="hint-box" id="hint-box">${q.hint}</div>
+      <div class="feedback" id="feedback"></div>
+      <button class="next-btn" id="next-btn" style="display:none;" onclick="next()">Next question →</button>
+    </div>`;
+  window._shuffled = shuffled;
+  answered = false;
+}
+
+function pick(idx, chosen){
+  if(answered) return;
+  answered = true;
+  const q = questions[current];
+  const correct = q.a;
+  const shuffled = window._shuffled;
+  const fb = document.getElementById('feedback');
+  for(let i=0;i<shuffled.length;i++){
+    const btn = document.getElementById('opt'+i);
+    btn.disabled = true;
+    if(shuffled[i]===correct){ btn.classList.add('reveal'); }
+  }
+  if(chosen===correct){
+    document.getElementById('opt'+idx).classList.remove('reveal');
+    document.getElementById('opt'+idx).classList.add('correct');
+    fb.style.color='#27500A'; fb.textContent='✓ Correct!';
+    score++;
+  } else {
+    document.getElementById('opt'+idx).classList.add('wrong');
+    fb.style.color='#791F1F'; fb.textContent='✗ Incorrect — the correct answer is highlighted.';
+  }
+  document.getElementById('hint-box').style.display='block';
+  document.getElementById('hint-btn').style.display='none';
+  document.getElementById('next-btn').style.display='inline-block';
+}
+
+function showHint(){
+  document.getElementById('hint-box').style.display='block';
+  document.getElementById('hint-btn').style.display='none';
+}
+
+function next(){ current++; render(); }
+
+function restart(){ current=0; score=0; questions=[...ALL_Q].sort(()=>Math.random()-0.5).slice(0,50); render(); }
+
+render();
+</script>
